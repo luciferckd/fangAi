@@ -1,0 +1,198 @@
+dialog {
+  width: min(500px, calc(100vw - 30px));
+  max-height: 90dvh;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 0;
+  box-shadow: var(--shadow);
+}
+dialog::backdrop {
+  background: #251e1b54;
+  backdrop-filter: blur(4px);
+}
+.dialog-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-wrap: anywhere;
+}
+.dialog-title,
+.actions,
+.profile-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.dialog-title h2,
+.auth h1 {
+  font: 720 22px/1.3 var(--display);
+  letter-spacing: -0.8px;
+}
+.dialog-body p,
+.auth p {
+  font-size: 14px;
+  color: var(--body);
+}
+.actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.actions button:not(.primary) {
+  padding: 10px 12px;
+}
+.actions a {
+  margin-right: auto;
+  font-size: 14px;
+}
+.profile-summary {
+  padding-bottom: 20px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.profile-summary button {
+  flex: none;
+  padding: 6px;
+}
+button.danger {
+  background: #c13a32;
+}
+.dialog-body label:not(.search),
+.auth label {
+  display: grid;
+  gap: 7px;
+  font-weight: 550;
+  font-size: 14px;
+}
+.dialog-body form,
+.auth form {
+  display: grid;
+  gap: 18px;
+}
+.search,
+.dialog-body form input,
+.auth input {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 400;
+  width: 100%;
+  min-width: 0;
+}
+.search {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.search input {
+  flex: 1;
+  outline: none;
+  min-width: 0;
+}
+.search:focus-within {
+  border-color: var(--accent);
+}
+.search input:focus-visible {
+  outline: none;
+}
+.filters {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.filters button {
+  font-size: 13px;
+  padding: 6px 11px;
+}
+.filters [aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent-ink);
+}
+.results {
+  overflow: auto;
+  max-height: min(390px, 44dvh);
+}
+.results > button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 14px 10px;
+  text-align: left;
+}
+.results > button strong {
+  font-weight: 600;
+}
+.results > button span span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.results .lucide-arrow-up-right {
+  color: var(--muted);
+  margin-left: auto;
+}
+.dialog-body > small {
+  color: var(--muted);
+}
+.auth {
+  position: relative;
+  isolation: isolate;
+  padding: 30px 16px;
+}
+.auth-card {
+  display: grid;
+  padding: 34px;
+  gap: 17px;
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  width: min(415px, 100%);
+}
+.auth .brand {
+  margin-bottom: 12px;
+  width: fit-content;
+  text-decoration: none;
+}
+.auth-card a:not(.brand) {
+  text-align: center;
+  font-weight: 550;
+  font-size: 14px;
+}
+.auth-card form {
+  margin: 4px 0;
+}
+@media (max-width: 520px) {
+  .dialog-body {
+    padding: 18px;
+    gap: 14px;
+  }
+  .filters button {
+    padding: 5px 7px;
+    font-size: 12px;
+  }
+  .dialog-body .actions button {
+    font-size: 13px;
+    padding: 10px;
+  }
+  .actions {
+    gap: 6px;
+  }
+  .auth-card {
+    padding: 25px;
+  }
+  .auth input,
+  .search {
+    font-size: 16px;
+  }
+}

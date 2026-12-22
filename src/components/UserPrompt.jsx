@@ -1,86 +1,47 @@
-/**
- * @copyright 2024 FangAI
- * @license MIT
- * @author FangAI
- */
+import { useState, useLayoutEffect, useRef } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 
-/**
- * Node modules
- */
-import PropTypes from 'prop-types';
-import { useLoaderData } from 'react-router-dom';
-import { useRef, useState, useEffect } from 'react';
+export default function UserPrompt({ text }) {
+  const content = useRef(null);
+  const [expanded, setExpanded] = useState(false);
+  const [overflow, setOverflow] = useState(false);
 
-/**
- * Custom modules
- */
-import { useToggle } from '../hooks/useToggle';
+  useLayoutEffect(() => {
+    const element = content.current;
+    if (expanded) return;
+    const observer = new ResizeObserver(() =>
+      setOverflow(element.scrollHeight > element.clientHeight),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [expanded]);
 
-/**
- * Components
- */
-import Avatar from './Avatar';
-import { IconBtn } from './button';
-
-
-const UserPrompt = ({ text }) => {
-  // Retrieve the user data from the loader using the useLoaderData hook.
-  const { user } = useLoaderData();
-
-  // Use the useToggle hook to manage the state of the user prompt text.
-  const [isExpanded, toggleExpand] = useToggle();
-
-  // Create a ref to access the text box element in the DOM.
-  const textBoxRef = useRef();
-
-  // Initialize the hasMoreContent state, indicating whether the content exceeds the visible height of the text box.
-  const [hasMoreContent, setMoreContent] = useState(false);
-
-  /**
-   * Use useEffect to update the hasmorecontent state whenever the text box ref changes.
-   * This ensures that the state is updated correctly if the text box content changes.
-   */
-  useEffect(() => {
-    setMoreContent(
-      textBoxRef.current.scrollHeight > textBoxRef.current.clientHeight,
-    )
-  }, [textBoxRef])
-
-
-  
   return (
-    <div className='flex justify-end items-start gap-3 py-4'>
-      <div className='flex flex-col items-end max-w-[85%] md:max-w-[75%]'>
-        <div className='bg-light-surfaceContainerHigh dark:bg-dark-surfaceContainerHigh text-light-onSurface dark:text-dark-onSurface px-4 py-3 rounded-2xl rounded-tr-extraSmall shadow-sm'>
-          <p
-            className={`text-bodyLarge whitespace-pre-wrap ${
-              !isExpanded ? 'line-clamp-4' : ''
-            }`}
-            ref={textBoxRef}
-          >
-            {text}
-          </p>
-        </div>
-
-        {hasMoreContent && (
-          <div className='mt-1'>
-            <IconBtn
-              icon={isExpanded ? 'keyboard_arrow_up' : 'keyboard_arrow_down'}
-              onClick={toggleExpand}
-              title={isExpanded ? 'Collapse text' : 'Expand text'}
-              size='small'
-            />
-          </div>
-        )}
+    <div className='user-message'>
+      <div
+        ref={content}
+        className={expanded ? '' : 'clamp'}
+      >
+        {text}
       </div>
-
-      <Avatar name={user?.name} />
+      {overflow && (
+        <button
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? (
+            <>
+              <ChevronUp />
+              Show less
+            </>
+          ) : (
+            <>
+              <ChevronDown />
+              Show more
+            </>
+          )}
+        </button>
+      )}
     </div>
   );
-};
-
-UserPrompt.propTypes = {
-  text: PropTypes.string,
-};
-
-export default UserPrompt;
+}

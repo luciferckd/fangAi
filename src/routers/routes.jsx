@@ -1,98 +1,45 @@
-/**
- * @copyright 2024 FangAI
- * @license MIT
- * @author FangAI
- */
-
-/**
- * Node modules
- */
-
 import { createBrowserRouter } from 'react-router-dom';
+import App from '../App';
+import Auth from '../pages/Auth';
+import RootError from '../pages/RootError';
+import appLoader from './loaders/appLoader';
+import loginLoader from './loaders/loginLoader';
+import resetPasswordLoader from './loaders/resetPasswordLoader';
+import loginAction from './actions/loginAction';
+import registerAction from './actions/registerAction';
+import resetLinkAction from './actions/resetLinkAction';
+import resetPasswordAction from './actions/resetPasswordAction';
 
-/**
- * components
- */
-
-import App from '../App.jsx';
-import Register from '../pages/Register.jsx';
-import Login from '../pages/login.jsx';
-import ResetLink from '../pages/ResetLink.jsx';
-import ResetPassword from '../pages/ResetPassword.jsx';
-import Conversation from '../pages/Conversation.jsx';
-import ConversationError from '../pages/ConversationError.jsx';
-import RootError from '../pages/RootError.jsx';
-
-/**
- * Loaders
- */
-import registerLoader from './loaders/registerLoader.js';
-import loginLoader from './loaders/loginLoader.js';
-import resetLinkLoader from './loaders/resetLinkLoader.js';
-import resetPasswordLoader from './loaders/resetPasswordLoader.js';
-import appLoader from './loaders/appLoader.js';
-import conversationLoader from './loaders/conversationLoader.js';
-
-/**
- * Actions
- */
-
-import registerAction from './actions/registerAction.js';
-import loginAction from './actions/loginAction.js';
-import resetLinkAction from './actions/resetLinkAction.js';
-import resetPasswordAction from './actions/resetPasswordAction.js';
-import appAction from './actions/appAction.js';
-import conversationAction from './actions/conversationAction.js';
-
-/**
- * Router
- */
+const authRoutes = [
+  ['login', loginAction],
+  ['register', registerAction],
+  ['reset-link', resetLinkAction],
+  ['reset-password', resetPasswordAction],
+];
 
 const router = createBrowserRouter([
   {
-    path: '/',
+    path: '/:conversationId?',
     element: <App />,
     loader: appLoader,
-    action: appAction,
     errorElement: <RootError />,
-    children: [
-      {
-        path: '/:conversationId',
-        element: <Conversation />,
-        loader: conversationLoader,
-        action: conversationAction,
-        errorElement: <ConversationError />,
-      }
-    ]
+    hydrateFallbackElement: (
+      <div
+        className='loading'
+        role='status'
+      >
+        Opening FangAI…
+      </div>
+    ),
   },
-
-  {
-    path: '/register',
-    element: <Register />,
-    loader: registerLoader,
-    action: registerAction,
-  },
-
-  {
-    path: '/login',
-    element: <Login />,
-    loader: loginLoader,
-    action: loginAction,
-  },
-
-  {
-    path: '/reset-link',
-    element: <ResetLink />,
-    loader: resetLinkLoader,
-    action: resetLinkAction,
-  },
-
-  {
-    path: '/reset-password',
-    element: <ResetPassword />,
-    loader: resetPasswordLoader,
-    action: resetPasswordAction,
-  },
+  ...authRoutes.map(([page, action]) => ({
+    path: '/' + page,
+    element: <Auth page={page} />,
+    loader: page === 'reset-password' ? resetPasswordLoader : loginLoader,
+    action,
+    errorElement: <RootError />,
+    hydrateFallbackElement: null,
+  })),
 ]);
 
 export default router;

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 88" fill="none">
+  <defs>
+    <linearGradient id="a" x1="22" y1="10" x2="55" y2="80" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffb044"/><stop offset=".55" stop-color="#ff7531"/><stop offset="1" stop-color="#e33e18"/>
+    </linearGradient>
+    <linearGradient id="b" x1="69" y1="22" x2="44" y2="81" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff973d"/><stop offset="1" stop-color="#f04a1e"/>
+    </linearGradient>
+    <linearGradient id="c" x1="9" y1="51" x2="44" y2="78" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff5dd"/><stop offset="1" stop-color="#ffcca0"/>
+    </linearGradient>
+    <path id="ear" d="M10 47 4 5Q3 0 8 3L41 26Z" fill="url(#a)"/>
+    <path id="inside" d="M14 40 10 13 31 29Z" fill="#a82f20"/>
+    <path id="cheek" d="m2 56 23-26 23 50-2 3Z" fill="url(#a)"/>
+    <path id="fur" d="m2 56 24-2 22 24v6Z" fill="url(#c)"/>
+    <path id="eye" d="m25 46 12 5-1 4-7-3Z" fill="#4a251c"/>
+    <g id="side"><use href="#ear"/><use href="#inside"/><use href="#cheek"/><use href="#fur"/></g>
+  </defs>
+  <use href="#side"/><use href="#side" transform="translate(96 0) scale(-1 1)"/>
+  <path d="m9 44 22-23h34l22 23-19-6-20 42-20-42Z" fill="url(#a)"/>
+  <path d="M48 21h17l22 23-19-6-20 42Z" fill="url(#b)"/>
+  <use href="#eye"/><use href="#eye" transform="translate(96 0) scale(-1 1)"/>
+  <path d="M41 74q-1-2 2-2h10q3 0 2 2l-5 9q-2 3-4 0Z" fill="#42251f"/>
+</svg>

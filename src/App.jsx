@@ -1,142 +1,216 @@
-/**
- * @copyright 2024 FangAI
- * @license MIT
- * @author FangAI
- */
-
-/**
- * Node modules
- */
-import { motion } from 'framer-motion';
-import { useEffect, useRef } from 'react';
-import { Outlet, useParams, useNavigation, useActionData } from 'react-router-dom';
-
-/**
- * Custom hooks
- */
-import { useToggle } from './hooks/useToggle';
+import { useEffect, useRef, useState } from 'react';
+import {
+  useLoaderData,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+} from 'react-router-dom';
+import { Download } from 'lucide-react';
+import { isModelCached } from './lib/localModel';
+import { isModelLoaded } from './api/localAi';
 import { useSnackbar } from './hooks/useSnackbar';
-import { usePromptPreloader } from './hooks/userPromptPreloader';
-
-/**
- * Components
- */
-import PageTitle from './components/pageTitle';
-import TopAppBar from './components/topAppBar';
+import { localStorageMode } from './lib/appwrite';
+import { getApiKey } from './api/googleAi';
+import useChat from './hooks/useChat';
 import Sidebar from './components/sidebar';
-import Greetings from './pages/Greetings';
+import TopAppBar from './components/topAppBar';
 import PromptField from './components/promptField';
+import PromptLibrary, { Suggestions } from './components/PromptLibrary';
+import Dialog from './components/Dialog';
+import Settings from './components/Settings';
+import Landscape from './components/Landscape';
+import Conversation from './pages/Conversation';
+import fox from './assets/fox.svg';
 
-const App = () => {
-  // Get the URL parameters
-  const params = useParams()
-
-  // Access the navigation state.
-  const navigation = useNavigation()
-
-  // Get the data passed from a form action.
-  const actionData = useActionData()
-
-  /**
-   * create a rference to an HTML element,
-   * likely used to interact with the chat history
-   */
-  const chatHistoryRef = useRef()
-
-  /**
-   * Use a custom hooms to manage the sidebar open state. is using
-   * isSidebarOpen holds the current state, and toggleSidebar is a 
-   * function to toggle the sidebar.
-   */
-  const [isSidebarOpen,  toggleSidebar] = useToggle()
-
-  /**
-   * Access the prompt preloader state,
-   * paticularly the value for prompt preloading
-   */
-  const { promptPreloaderValue } = usePromptPreloader()
-
-  const { showSnackbar } = useSnackbar()
-
-  useEffect(() => {
-    const chatHistory = chatHistoryRef.current
-    if (promptPreloaderValue) {
-      chatHistory.scroll({
-        top: chatHistory.scrollHeight - chatHistory.clientHeight,
-        behavior: 'smooth',
-      })
-    }
-  }, [chatHistoryRef, promptPreloaderValue])
-
-  // Show a snackbar after deleted the conversation
-  useEffect(() => {
-    if (actionData?.conversationTitle) {
-      showSnackbar({
-        message: `Conversation "${actionData.conversationTitle}" deleted`,
-      })
-    }
-  }, [actionData, showSnackbar]);
-
-  const isNormalLoad = navigation.state === 'loading' && !navigation.formData
+export default function App() {
+  const { conversation, user } = useLoaderData();
+  const location = useLocation();
+  const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <>
-      {/* Meta title */}
-      <PageTitle title='FangAI- chat to supercharge your ideas' />
-
-      <div className='lg:grid lg:grid-cols-[320px,1fr] h-dvh overflow-hidden'>
-        {/* Sidebar */}
-        <Sidebar 
-        isSidebarOpen={isSidebarOpen}
-        toggleSidebar={toggleSidebar}
-        />
-
-        
-
-        <div className='h-dvh grid grid-rows-[max-content,minmax(0,1fr),max-content] overflow-hidden'>
-          {/* Top app bar */}
-          <TopAppBar toggleSidebar={toggleSidebar} />
-
-          {/* Main content */}
-          <div ref={chatHistoryRef} className='px-5 pb-5 flex flex-col overflow-y-auto'>
-            <div className='max-w-[840px] w-full mx-auto grow'>
-              {isNormalLoad ? null : params.conversationId ? (
-                <Outlet />
-              ): (
-                <Greetings />
-              )}
-            </div>
-          </div>
-
-          {/* Prompt field */}
-          <div className="bg-light-background dark:bg-dark-background">
-            <div className="max-w-[870px] px-5 w-full mx-auto">
-              <PromptField />
-
-
-
-              <motion.p 
-              initial={{ opacity: 0, translateY: '-4px'}}
-              animate={{ opacity: 1, translateY: 0}}
-              transition={{ duration: 0.2, delay: 0.8, ease: 'easeOut'}}
-              className='text-bodySmall text-center text-light-onSurfaceVariant
-              dark:text-dark-onSurfaceVariant p-3'>
-                FangAI may display inaccurate info,
-                including about people, so
-                double-check its responses.
-                <a  href='https://support.google.com/' target='_blank' 
-                className='inline underline ms-1 text-teal-500'
-                >
-                  Your privacy & Gemini Apps
-                </a>
-
-              </motion.p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
+    <Workspace
+      key={user.$id + (conversation?.$id ?? location.key)}
+      collapsed={collapsed}
+      setCollapsed={setCollapsed}
+    />
   );
-};
+}
 
-export default App;
+function Workspace({ collapsed, setCollapsed }) {
+  const { user, conversation } = useLoaderData();
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  // Only carry a cloud selection through the redirect after sending a message.
+  const [provider, setProvider] = useState(
+    navigationType === 'POP' ? 'local' : (location.state?.provider ?? 'local'),
+  );
+  const navigate = useNavigate();
+  const input = useRef(null);
+  const [drawer, setDrawer] = useState(false);
+  const [dialog, setDialog] = useState('');
+  const [category, setCategory] = useState('');
+  const { showSnackbar } = useSnackbar();
+  const chat = useChat({
+    user,
+    conversation,
+    onReady: async () => {
+      if (!(await isModelCached())) {
+        showSnackbar({
+          message:
+            'SmolLM2 is available in this tab only. Your browser could not cache the model.',
+          timeOut: 7500,
+        });
+      }
+    },
+  });
+  const home = !conversation && !chat.pending;
+  const local = provider === 'local';
+  const close = () => setDialog('');
+
+  function showLibrary(name = '') {
+    if (chat.pending) return;
+    setCategory(name);
+    setDrawer(false);
+    setDialog('library');
+  }
+
+  function insert(text) {
+    close();
+    chat.setDraft((draft) => (draft ? draft + '\n\n' + text : text));
+    requestAnimationFrame(() => {
+      input.current?.focus();
+      input.current?.setSelectionRange(
+        input.current.value.length,
+        input.current.value.length,
+      );
+    });
+  }
+
+  async function submit() {
+    if (local && !isModelLoaded() && !(await isModelCached()))
+      return setDialog('download');
+    if (!input.current) return;
+    if (!local && !getApiKey()) return setDialog('settings');
+    chat.send(provider);
+  }
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 901px)');
+    const closeDrawer = () => setDrawer(false);
+    desktop.addEventListener('change', closeDrawer);
+    const shortcuts = (event) => {
+      if (document.querySelector('dialog[open]')) return;
+      if (event.key === 'Escape') setDrawer(false);
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setDrawer(false);
+        setDialog('search');
+      }
+    };
+    window.addEventListener('keydown', shortcuts);
+    return () => {
+      window.removeEventListener('keydown', shortcuts);
+      desktop.removeEventListener('change', closeDrawer);
+    };
+  }, []);
+
+  return (
+    <div
+      className={
+        'workspace' +
+        (collapsed ? ' collapsed' : '') +
+        (drawer ? ' drawer-open' : '')
+      }
+    >
+      <title>
+        {conversation ? conversation.title + ' · FangAI' : 'FangAI'}
+      </title>
+      <Sidebar
+        closeDrawer={() => setDrawer(false)}
+        collapse={() => setCollapsed(true)}
+        newChat={() => navigate('/')}
+        dialog={dialog}
+        setDialog={setDialog}
+        showLibrary={showLibrary}
+        busy={Boolean(chat.pending)}
+      />
+      <main
+        className={home ? 'home' : 'thread'}
+        inert={drawer}
+      >
+        {home && <Landscape />}
+        <TopAppBar
+          openDrawer={() => setDrawer(true)}
+          expand={() => setCollapsed(false)}
+          local={local}
+          setProvider={setProvider}
+          busy={Boolean(chat.pending)}
+        />
+        {home ? null : (
+          <Conversation
+            chats={conversation?.chats}
+            pending={chat.pending}
+          />
+        )}
+        <div className='composer-area'>
+          {home && (
+            <div className='greeting'>
+              <img
+                src={fox}
+                alt=''
+              />
+              <h1>How can I help today?</h1>
+            </div>
+          )}
+          <PromptField
+            chat={chat}
+            input={input}
+            submit={submit}
+            insert={insert}
+          />
+          {home && <Suggestions onSelect={showLibrary} />}
+        </div>
+        <footer>FangAI can make mistakes. Check important information.</footer>
+      </main>
+
+      {dialog === 'library' && (
+        <PromptLibrary
+          initialCategory={category}
+          choose={insert}
+          close={close}
+        />
+      )}
+      {dialog === 'settings' && <Settings close={close} />}
+      {dialog === 'download' && (
+        <Dialog
+          title='Run SmolLM2 on this device'
+          close={close}
+        >
+          <p>
+            FangAI will download about <strong>365 MB</strong> of model files
+            from Hugging Face. Your browser can cache them for future chats.
+          </p>
+          <p>
+            Replies are generated on this device.{' '}
+            {localStorageMode
+              ? 'Chats are saved in this browser.'
+              : 'Your chats are stored in your Appwrite account.'}
+          </p>
+          <div className='actions'>
+            <button onClick={close}>Cancel</button>
+            <button
+              className='primary'
+              onClick={() => {
+                close();
+                chat.send('local');
+              }}
+            >
+              <Download />
+              Download and send
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  );
+}

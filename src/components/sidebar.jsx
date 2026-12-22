@@ -1,121 +1,246 @@
-/**
- * @copyright 2024 FangAI
- * @license MIT
- * @author FangAI
- */
+import { useState } from 'react';
+import {
+  NavLink,
+  useLoaderData,
+  useNavigate,
+  useRevalidator,
+} from 'react-router-dom';
+import {
+  BookOpen,
+  ChevronRight,
+  MessageSquare,
+  MessagesSquare,
+  PanelLeft,
+  Plus,
+  Search,
+  Settings2,
+  Trash2,
+  UserRound,
+  X,
+} from 'lucide-react';
+import { useSnackbar } from '../hooks/useSnackbar';
+import { deleteConversation } from '../lib/conversations';
+import Dialog from './Dialog';
+import fox from '../assets/fox.svg';
 
-/**
- * Node modules
- */
-import PropTypes from 'prop-types';
-import { NavLink, useLoaderData, useSubmit, useParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
+export default function Sidebar({
+  closeDrawer,
+  collapse,
+  newChat,
+  dialog,
+  setDialog,
+  showLibrary,
+  busy,
+}) {
+  const { user, conversations, conversation } = useLoaderData();
+  const navigate = useNavigate();
+  const { revalidate } = useRevalidator();
+  const { showSnackbar } = useSnackbar();
+  const [selected, setSelected] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [search, setSearch] = useState('');
+  const matches = conversations.filter(({ title }) =>
+    title.toLowerCase().includes(search.trim().toLowerCase()),
+  );
 
-/**
- * Custom modules
- */
-import deleteConversation from '../utils/deleteConversation'
+  function open(name) {
+    closeDrawer();
+    setDialog(name);
+  }
 
-/**
- * Components
- */
-import Logo from './logo';
-import { ExtendedFab } from './button';
-import { IconBtn } from './button';
-
-const Sidebar = ({ isSidebarOpen, toggleSidebar }) => {
-  // Extract conversations from loader data if it exists.
-  const {
-    conversation: { documents: conversationData } = { documents: [] },
-  } = useLoaderData() || {};
-
-  // Extract the conversationId form the URL parameters using useparams.
-  const { conversationId } = useParams();
-
-  // Get a reference to the useSubmit function for submitting forms.
-  const submit = useSubmit();
-  
+  async function remove() {
+    setDeleting(true);
+    try {
+      await deleteConversation(selected.$id);
+      if (selected.$id === conversation?.$id) {
+        await navigate('/', { replace: true });
+      } else {
+        await revalidate();
+      }
+      showSnackbar({ message: 'Chat deleted' });
+      open('');
+    } catch {
+      showSnackbar({ message: 'Could not delete this chat.' });
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   return (
     <>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.2, ease: 'easeOut' }}
-        className={`sidebar ${isSidebarOpen ? 'active' : ''}`}
-      >
-        <div className='sidebar-inner'>
-          <div className='h-16 grid items-center px-4 mb-4'>
-            <Logo />
+      <button
+        className='backdrop'
+        aria-label='Close navigation'
+        onClick={closeDrawer}
+      />
+      <aside>
+        <div className='brand-row'>
+          <div className='brand'>
+            <img
+              src={fox}
+              alt=''
+            />
+            FangAI
           </div>
-
-          <ExtendedFab
-            href='/'
-            text='New Chat'
-            classes='mb-4'
-            onClick={toggleSidebar}
-            disabled={!conversationId}
-          />
-
-          <div className='overflow-y-auto -me-2 pe-1 min-h-0'>
-            <p className='text-titleSmall h-9 grid items-center px-4'>Recent</p>
-
-            <nav>
-              {conversationData.map((item) => (
-                <div
-                  key={item.$id}
-                  className='relative group'
-                >
-                  <NavLink
-                    to={item.$id}
-                    className='nav-link'
-                    title={item.title}
-                    onClick={toggleSidebar}
-                  >
-                    <span className='material-symbols-rounded icon-small'>
-                      chat_bubble
-                    </span>
-                    <span className='truncate'>{item.title}</span>
-                    <div className='state-layer'></div>
-                  </NavLink>
-
-                  <IconBtn
-                    icon='delete'
-                    size='small'
-                    classes='absolute top-1/2 right-1.5 -translate-y-1/2 z-10 opacity-0 group-hover:opacity-100 group:focus-within:opacity-100 hidden lg:grid'
-                    title='Delete'
-                    onClick={() => {
-                      deleteConversation({
-                        id: item.$id,
-                        title: item.title,
-                        submit
-                      })
-                    }}
-                  />
-                </div>
-              ))}
-            </nav>
-          </div>
-
-          <div className='mt-4 h-14 px-4 grid items-center text-labelLarge text-light-onSurfaceVariant dark:text-dark-onSurfaceVariant border-t border-light-surfaceContainerHigh dark:border-dark-surfaceContainerHigh truncate'>
-            &copy; 2024 FangAI
-          </div>
+          <button
+            className='icon desktop'
+            onClick={collapse}
+            aria-label='Collapse sidebar'
+          >
+            <PanelLeft />
+          </button>
+          <button
+            className='icon mobile'
+            onClick={closeDrawer}
+            aria-label='Close sidebar'
+          >
+            <X />
+          </button>
         </div>
-      </motion.div>
-
-      {isSidebarOpen && (
-        <div
-          className={`overlay ${isSidebarOpen ? 'active' : ''}`}
-          onClick={toggleSidebar}
-        ></div>
+        <button
+          className='primary new-chat'
+          onClick={() => {
+            closeDrawer();
+            newChat();
+          }}
+        >
+          <Plus />
+          New chat
+        </button>
+        <button
+          className='side-item'
+          onClick={() => {
+            setSearch('');
+            open('search');
+          }}
+        >
+          <Search /> Search chats{' '}
+          <kbd>{navigator.platform.includes('Mac') ? '⌘ K' : 'Ctrl K'}</kbd>
+        </button>
+        <button
+          className='side-item'
+          disabled={busy}
+          onClick={() => showLibrary()}
+        >
+          <BookOpen />
+          Prompt library
+        </button>
+        <h2>Recent chats</h2>
+        <nav aria-label='Recent chats'>
+          {conversations.map((item) => (
+            <div
+              className='history-item'
+              key={item.$id}
+            >
+              <NavLink
+                to={'/' + item.$id}
+                title={item.title}
+                onClick={closeDrawer}
+              >
+                <MessageSquare />
+                <span>{item.title}</span>
+              </NavLink>
+              <button
+                className='icon'
+                aria-label={'Delete ' + item.title}
+                disabled={busy}
+                onClick={() => {
+                  setSelected(item);
+                  open('delete');
+                }}
+              >
+                <Trash2 />
+              </button>
+            </div>
+          ))}
+          {!conversations.length && (
+            <div className='empty'>
+              <MessagesSquare />
+              Your chats will appear here
+            </div>
+          )}
+        </nav>
+        <button
+          className='side-item'
+          onClick={() => open('settings')}
+        >
+          <Settings2 />
+          Settings
+        </button>
+        <div className='account-row'>
+          <button
+            className='profile'
+            onClick={() => (user.guest ? navigate('/login') : open('settings'))}
+          >
+            <span className='avatar'>
+              {user.guest ? <UserRound /> : user.name.slice(0, 1).toUpperCase()}
+            </span>
+            <span>
+              {user.name}
+              <small>{user.guest ? 'Sign in' : user.email}</small>
+            </span>
+            <ChevronRight />
+          </button>
+        </div>
+      </aside>
+      {dialog === 'search' && (
+        <Dialog
+          title='Search chats'
+          close={() => open('')}
+        >
+          <label className='search'>
+            <Search />
+            <input
+              data-focus
+              aria-label='Search by title'
+              placeholder='Search by title'
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+          <div className='results'>
+            {matches.map(({ $id, title }) => (
+              <button
+                key={$id}
+                onClick={() => {
+                  open('');
+                  navigate('/' + $id);
+                }}
+              >
+                <MessageSquare />
+                {title}
+              </button>
+            ))}
+            {!matches.length && (
+              <p>
+                {conversations.length
+                  ? 'No matching chats.'
+                  : 'Start a chat to see it here.'}
+              </p>
+            )}
+          </div>
+        </Dialog>
+      )}
+      {dialog === 'delete' && (
+        <Dialog
+          title='Delete chat?'
+          close={() => open('')}
+        >
+          <p>
+            “{selected.title}” and its messages will be permanently deleted.
+          </p>
+          <div className='actions'>
+            <button onClick={() => open('')}>Cancel</button>
+            <button
+              className='primary danger'
+              disabled={deleting}
+              onClick={remove}
+            >
+              Delete chat
+            </button>
+          </div>
+        </Dialog>
       )}
     </>
   );
-};
-
-Sidebar.propTypes = {
-  isSidebarOpen: PropTypes.bool,
-  toggleSidebar: PropTypes.func,
-};
-
-export default Sidebar;
+}

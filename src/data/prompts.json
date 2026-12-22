@@ -1,0 +1,122 @@
+[
+  {
+    "category": "Write",
+    "act": "Storyteller",
+    "prompt": "Write a short story about perseverance. Start with a fox that wants to cross a river."
+  },
+  {
+    "category": "Brainstorm",
+    "act": "Startup Idea Generator",
+    "prompt": "Suggest three startup ideas for a small town with no shopping mall. Explain who each idea would help."
+  },
+  {
+    "category": "Code",
+    "act": "Teacher of React.js",
+    "prompt": "Teach me React from scratch. Make a table with five topics, what to learn, and a practice exercise for each."
+  },
+  {
+    "category": "Learn",
+    "act": "Math Teacher",
+    "prompt": "Explain how probability works using two dice. Walk me through a simple example."
+  },
+  {
+    "category": "Write",
+    "act": "Poet",
+    "prompt": "Write a short poem about love. Use the sound of rain and the smell of coffee to set the scene."
+  },
+  {
+    "category": "Write",
+    "act": "Fancy Title Generator",
+    "prompt": "Suggest five catchy article titles using the keywords API, testing and automation."
+  },
+  {
+    "category": "Write",
+    "act": "Tech Writer",
+    "prompt": "Write a quick start guide for someone who needs to download, install and open a desktop app for the first time."
+  },
+  {
+    "category": "Write",
+    "act": "Proofreader",
+    "prompt": "Proofread this sentence and explain your corrections. “The team have worked hard on there new product.”"
+  },
+  {
+    "category": "Write",
+    "act": "Create a Professional Bio",
+    "prompt": "Write a GitHub Sponsors bio for my profile that highlights my experience in web development, the impact of my open source work, and my commitment to community growth."
+  },
+  {
+    "category": "Brainstorm",
+    "act": "Travel Guide",
+    "prompt": "I am in Istanbul/Beyoğlu and I want to visit only museums. Suggest a one-day itinerary."
+  },
+  {
+    "category": "Brainstorm",
+    "act": "Advertiser",
+    "prompt": "I need help creating an advertising campaign for a new type of energy drink targeting young adults aged 18-30. Suggest three slogans."
+  },
+  {
+    "category": "Brainstorm",
+    "act": "UX/UI Developer",
+    "prompt": "I need help designing an intuitive navigation system for my new mobile application. Suggest three different approaches."
+  },
+  {
+    "category": "Brainstorm",
+    "act": "Web Design Consultant",
+    "prompt": "I need help creating an e-commerce site for selling jewelry. What should I include on the home page?"
+  },
+  {
+    "category": "Brainstorm",
+    "act": "Chef",
+    "prompt": "Give me three ideas for a light but filling lunch I can make in 15 minutes with inexpensive ingredients."
+  },
+  {
+    "category": "Code",
+    "act": "Machine Learning Engineer",
+    "prompt": "I have a dataset without labels. Which machine learning algorithm should I use? Show a simple example in Python."
+  },
+  {
+    "category": "Code",
+    "act": "StackOverflow Post",
+    "prompt": "How do I read the body of an http.Request to a string in Golang?"
+  },
+  {
+    "category": "Code",
+    "act": "Code Reviewer",
+    "prompt": "Review this JavaScript function and explain how to improve it.\n\nfunction double(nums) { return nums.map(n => n + n) }"
+  },
+  {
+    "category": "Code",
+    "act": "Commit Message Generator",
+    "prompt": "Write a conventional commit message for a change that adds dark mode to the settings page. Return only the message."
+  },
+  {
+    "category": "Code",
+    "act": "Unit Tester Assistant",
+    "prompt": "Show me how to write unit tests for this JavaScript function, including edge cases.\n\nfunction clamp(n, min, max) { return Math.min(max, Math.max(min, n)) }"
+  },
+  {
+    "category": "Learn",
+    "act": "Spoken English Teacher and Improver",
+    "prompt": "Help me practice conversational English. Ask me a short question and wait for my answer before correcting my grammar."
+  },
+  {
+    "category": "Learn",
+    "act": "Philosophy Teacher",
+    "prompt": "I need help understanding how different philosophical theories can be applied in everyday life. Give two examples."
+  },
+  {
+    "category": "Learn",
+    "act": "Etymologist",
+    "prompt": "I want to trace the origins of the word 'pizza'. How has its meaning changed over time?"
+  },
+  {
+    "category": "Learn",
+    "act": "Historian",
+    "prompt": "I need help uncovering facts about the early 20th century labor strikes in London. Explain what caused them."
+  },
+  {
+    "category": "Learn",
+    "act": "Study planner",
+    "prompt": "Make a seven-day study plan for learning basic Spanish. I have 30 minutes each evening and want to practice speaking."
+  }
+]

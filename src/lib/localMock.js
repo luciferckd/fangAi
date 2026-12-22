@@ -1,314 +1,150 @@
-/**
- * @copyright 2024 FangAI
- * @license MIT
- * @author FangAI
- * 
- * Local Mock Storage Provider for Appwrite.
- * Emulates Appwrite Account, Databases, and Avatars using localStorage
- * so users can create accounts, log in, chat, and manage conversations
- * without being blocked by paused/offline Appwrite Cloud projects.
- */
+// Keep the existing keys so upgrading FangAI preserves local profiles and chats.
+export const guest = { $id: 'local-guest', name: 'Guest', guest: true };
 
-const STORAGE_KEYS = {
-  USERS: 'fang_users',
-  SESSION: 'fang_session',
-  CONVERSATIONS: 'fang_conversations',
-  CHATS: 'fang_chats',
-};
+function read(key, fallback = []) {
+  const value = localStorage.getItem(key);
+  return value ? JSON.parse(value) : fallback;
+}
 
-const getStorage = (key, fallback) => {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch (err) {
-    console.warn(`[LocalMock] Failed to read ${key}:`, err);
-    return fallback;
-  }
-};
+function write(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
 
-const setStorage = (key, value) => {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch (err) {
-    console.warn(`[LocalMock] Failed to write ${key}:`, err);
-  }
-};
+function profile({ $id, email, name }) {
+  return { $id, email, name };
+}
 
-const removeStorage = (key) => {
-  try {
-    localStorage.removeItem(key);
-  } catch (err) {
-    console.warn(`[LocalMock] Failed to remove ${key}:`, err);
-  }
-};
+async function passwordVerifier(password, salt) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits'],
+  );
+  const bytes = await crypto.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      hash: 'SHA-256',
+      iterations: 600000,
+      salt: encoder.encode(salt),
+    },
+    key,
+    256,
+  );
+  return btoa(String.fromCharCode(...new Uint8Array(bytes)));
+}
 
-/**
- * Mock Appwrite Account API
- */
 export const mockAccount = {
-  /**
-   * Create a new user account
-   */
-  async create(userId, email, password, name) {
-    const users = getStorage(STORAGE_KEYS.USERS, []);
-    const existing = users.find(
-      (u) => u.email.toLowerCase() === (email || '').toLowerCase()
-    );
-
-    if (existing) {
-      throw new Error('A user with the same email already exists in your project.');
+  async create($id, email, password, name) {
+    const users = read('fang_users');
+    if (
+      users.some((user) => user.email.toLowerCase() === email.toLowerCase())
+    ) {
+      throw new Error(
+        'A profile with this email already exists in this browser.',
+      );
     }
-
-    const newUser = {
-      $id: userId || 'user_' + Date.now(),
-      name: name || (email ? email.split('@')[0] : 'User'),
+    const salt = crypto.randomUUID();
+    const user = {
+      $id,
       email,
-      password,
-      $createdAt: new Date().toISOString(),
+      name: name.trim() || email.split('@')[0],
+      salt,
+      verifier: await passwordVerifier(password, salt),
     };
-
-    users.push(newUser);
-    setStorage(STORAGE_KEYS.USERS, users);
-
-    return {
-      $id: newUser.$id,
-      name: newUser.name,
-      email: newUser.email,
-    };
+    write('fang_users', [...users, user]);
+    return profile(user);
   },
 
-  /**
-   * Log in user with email & password
-   */
   async createEmailPasswordSession(email, password) {
-    const users = getStorage(STORAGE_KEYS.USERS, []);
-    let user = users.find(
-      (u) => u.email.toLowerCase() === (email || '').toLowerCase()
+    const users = read('fang_users');
+    const user = users.find(
+      (entry) => entry.email.toLowerCase() === email.toLowerCase(),
     );
-
-    if (!user) {
-      // If user registered earlier or logs in directly, auto-create to ensure smooth onboarding
-      user = {
-        $id: 'user_' + Date.now(),
-        name: email.split('@')[0] || 'User',
-        email,
-        password,
-        $createdAt: new Date().toISOString(),
-      };
-      users.push(user);
-      setStorage(STORAGE_KEYS.USERS, users);
-    } else if (user.password && user.password !== password) {
-      throw new Error('Invalid credentials. Please check the email and password.');
+    if (
+      !user ||
+      (user.salt
+        ? user.verifier !== (await passwordVerifier(password, user.salt))
+        : user.password !== password)
+    ) {
+      throw new Error(
+        'Check your email and password or create a profile on this device.',
+      );
     }
-
-    const session = {
-      userId: user.$id,
-      user: {
-        $id: user.$id,
-        name: user.name,
-        email: user.email,
-      },
-      expire: new Date(Date.now() + 86400000 * 30).toISOString(),
-    };
-
-    setStorage(STORAGE_KEYS.SESSION, session);
-    return session;
+    // Upgrade old demo profiles on their next successful sign-in.
+    if (!user.salt) {
+      user.salt = crypto.randomUUID();
+      user.verifier = await passwordVerifier(password, user.salt);
+      delete user.password;
+      write('fang_users', users);
+    }
+    write('fang_session', { user: profile(user) });
   },
 
-  /**
-   * Get currently authenticated user
-   */
   async get() {
-    const session = getStorage(STORAGE_KEYS.SESSION, null);
-    if (!session || !session.user) {
-      throw new Error('User (role: guests) missing scope (account)');
-    }
+    const session = read('fang_session', null);
+    if (!session?.user) throw new Error('Sign in to continue.');
     return session.user;
   },
 
-  /**
-   * Delete current session (logout)
-   */
   async deleteSession() {
-    removeStorage(STORAGE_KEYS.SESSION);
-    return { status: true };
-  },
-
-  /**
-   * Password recovery mocks
-   */
-  async createRecovery() {
-    return { status: true };
-  },
-
-  async updateRecovery(userId, secret, password) {
-    const session = getStorage(STORAGE_KEYS.SESSION, null);
-    if (session?.user) {
-      const users = getStorage(STORAGE_KEYS.USERS, []);
-      const user = users.find((u) => u.$id === session.user.$id);
-      if (user) {
-        user.password = password;
-        setStorage(STORAGE_KEYS.USERS, users);
-      }
-    }
-    return { status: true };
+    localStorage.removeItem('fang_session');
   },
 };
 
-/**
- * Mock Appwrite Databases API
- */
+function currentUserId() {
+  return read('fang_session', null)?.user?.$id ?? guest.$id;
+}
+
+function getOwnedConversation(id) {
+  const owner = currentUserId();
+  const conversation = read('fang_conversations').find(
+    (item) => item.$id === id && item.user_id === owner,
+  );
+  if (!conversation)
+    throw new Error('This chat is unavailable in your current profile.');
+  return conversation;
+}
+
 export const mockDatabases = {
-  /**
-   * List documents from collection
-   */
-  async listDocuments(databaseId, collectionId, queries = []) {
-    const normalized = (collectionId || '').toLowerCase();
-    const session = getStorage(STORAGE_KEYS.SESSION, null);
-    const currentUserId = session?.user?.$id;
-
-    if (normalized === 'conversation') {
-      const conversations = getStorage(STORAGE_KEYS.CONVERSATIONS, []);
-      let filtered = currentUserId
-        ? conversations.filter((c) => c.user_id === currentUserId)
-        : conversations;
-
-      filtered.sort((a, b) => new Date(b.$createdAt) - new Date(a.$createdAt));
-
-      return {
-        total: filtered.length,
-        documents: filtered.map((c) => ({
-          $id: c.$id,
-          title: c.title,
-          $createdAt: c.$createdAt,
-          user_id: c.user_id,
-        })),
-      };
-    }
-
-    return { total: 0, documents: [] };
+  async listDocuments() {
+    const owner = currentUserId();
+    const documents = read('fang_conversations')
+      .filter((item) => item.user_id === owner)
+      .sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
+    return { documents, total: documents.length };
   },
 
-  /**
-   * Get single document
-   */
-  async getDocument(databaseId, collectionId, documentId) {
-    const normalized = (collectionId || '').toLowerCase();
-
-    if (normalized === 'conversation') {
-      const conversations = getStorage(STORAGE_KEYS.CONVERSATIONS, []);
-      const conv = conversations.find((c) => c.$id === documentId);
-      if (!conv) {
-        throw new Error(`Document with ID "${documentId}" could not be found.`);
-      }
-
-      const allChats = getStorage(STORAGE_KEYS.CHATS, []);
-      const chats = allChats.filter((c) => c.conversation === documentId);
-      chats.sort((a, b) => new Date(a.$createdAt) - new Date(b.$createdAt));
-
-      return {
-        ...conv,
-        chats,
-      };
-    }
-
-    if (normalized === 'chats') {
-      const chats = getStorage(STORAGE_KEYS.CHATS, []);
-      const chat = chats.find((c) => c.$id === documentId);
-      if (!chat) {
-        throw new Error(`Document with ID "${documentId}" could not be found.`);
-      }
-      return chat;
-    }
-
-    return {};
+  async getDocument(database, collection, id) {
+    const conversation = getOwnedConversation(id);
+    const chats = read('fang_chats').filter((chat) => chat.conversation === id);
+    return { ...conversation, chats };
   },
 
-  /**
-   * Create document
-   */
-  async createDocument(databaseId, collectionId, documentId, data) {
-    const normalized = (collectionId || '').toLowerCase();
-    const now = new Date().toISOString();
-
-    if (normalized === 'conversation') {
-      const conversations = getStorage(STORAGE_KEYS.CONVERSATIONS, []);
-      const newConv = {
-        $id: documentId,
-        title: data.title || 'New Chat',
-        user_id: data.user_id,
-        $createdAt: now,
-      };
-      conversations.unshift(newConv);
-      setStorage(STORAGE_KEYS.CONVERSATIONS, conversations);
-      return newConv;
+  async createDocument(database, collection, $id, data) {
+    const document = { ...data, $id, $createdAt: new Date().toISOString() };
+    if (collection === 'conversation') {
+      if (data.user_id !== currentUserId())
+        throw new Error('Your profile changed. Reload and try again.');
+      write('fang_conversations', [document, ...read('fang_conversations')]);
+    } else if (collection === 'chats') {
+      getOwnedConversation(data.conversation);
+      write('fang_chats', [...read('fang_chats'), document]);
     }
-
-    if (normalized === 'chats') {
-      const chats = getStorage(STORAGE_KEYS.CHATS, []);
-      const newChat = {
-        $id: documentId,
-        user_prompt: data.user_prompt,
-        ai_response: data.ai_response,
-        conversation: data.conversation,
-        $createdAt: now,
-      };
-      chats.push(newChat);
-      setStorage(STORAGE_KEYS.CHATS, chats);
-      return newChat;
-    }
-
-    return { $id: documentId, ...data, $createdAt: now };
+    return document;
   },
 
-  /**
-   * Delete document
-   */
-  async deleteDocument(databaseId, collectionId, documentId) {
-    const normalized = (collectionId || '').toLowerCase();
-
-    if (normalized === 'conversation') {
-      const conversations = getStorage(STORAGE_KEYS.CONVERSATIONS, []);
-      setStorage(
-        STORAGE_KEYS.CONVERSATIONS,
-        conversations.filter((c) => c.$id !== documentId)
-      );
-
-      const chats = getStorage(STORAGE_KEYS.CHATS, []);
-      setStorage(
-        STORAGE_KEYS.CHATS,
-        chats.filter((c) => c.conversation !== documentId)
-      );
-    }
-
-    return { status: true };
-  },
-};
-
-/**
- * Mock Appwrite Avatars API
- */
-export const mockAvatars = {
-  getInitials(name = 'User', width = 48, height = 48) {
-    const cleanName = (name || 'User').trim();
-    const parts = cleanName.split(/\s+/);
-    const initials = (
-      parts.length > 1 ? parts[0][0] + parts[1][0] : cleanName.slice(0, 2)
-    ).toUpperCase() || 'U';
-
-    const fontSize = Math.floor(width * 0.42);
-
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-      <defs>
-        <linearGradient id="avatarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#33FFBB"/>
-          <stop offset="100%" stop-color="#2BD19A"/>
-        </linearGradient>
-      </defs>
-      <rect width="100%" height="100%" rx="50%" fill="url(#avatarGrad)"/>
-      <text x="50%" y="54%" font-family="system-ui, -apple-system, sans-serif" font-size="${fontSize}px" font-weight="700" fill="#171D1B" text-anchor="middle" dominant-baseline="middle">${initials}</text>
-    </svg>`;
-
-    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  async deleteDocument(database, collection, id) {
+    getOwnedConversation(id);
+    write(
+      'fang_chats',
+      read('fang_chats').filter((chat) => chat.conversation !== id),
+    );
+    write(
+      'fang_conversations',
+      read('fang_conversations').filter((item) => item.$id !== id),
+    );
   },
 };

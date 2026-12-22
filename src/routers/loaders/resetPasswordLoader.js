@@ -1,39 +1,11 @@
-/**
- * @copyright 2024 FangAI
- * @license MIT
- * @author FangAI
- 
- */
-
-/**
- * Node modules
- */
 import { redirect } from 'react-router-dom';
+import loginLoader from './loginLoader';
 
-/**
- * custom modules
- */
-import { account } from '../../lib/appwrite';
-
-const resetPasswordLoader = async ({ request }) => {
-    const url = new URL(request.url);
-  try {
-    await account.get();
-
-    
-  return redirect('/');
-  } catch (error) {
-    console.log(`Error: ${error}`
-
-    );
-  }
-
-  if (!url.searchParams.get('userId') && !url.searchParams.get('secret')) {
-    return redirect('/reset-link');
-  }
-
-    return null;
-
-};
-
-export default resetPasswordLoader;
+export default async function resetPasswordLoader(args) {
+  const destination = await loginLoader(args);
+  if (destination) return destination;
+  const params = new URL(args.request.url).searchParams;
+  return params.get('userId') && params.get('secret')
+    ? null
+    : redirect('/reset-link');
+}

@@ -1,29 +1,10 @@
-/**
- * @copyright 2024 FangAI
- * @license MIT
- * @author FangAI
- 
- */
-
-/**
- * Node modules
- */
 import { redirect } from 'react-router-dom';
+import { account, localStorageMode } from '../../lib/appwrite';
 
-/**
- * custom modules
- */
-import { account } from '../../lib/appwrite';
-
-const loginLoader = async () => {
-  try {
-    await account.get();
-  } catch (error) {
-    console.log(`Error: ${error}`);
-    return null;
+export default async function loginLoader({ request }) {
+  if (localStorageMode && new URL(request.url).pathname.startsWith('/reset-')) {
+    return redirect('/login');
   }
-
-  return redirect('/');
-};
-
-export default loginLoader;
+  const user = await account.get().catch(() => null);
+  return user ? redirect('/') : null;
+}
