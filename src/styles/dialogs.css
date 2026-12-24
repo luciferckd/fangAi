@@ -20,8 +20,7 @@ dialog::backdrop {
   overflow-wrap: anywhere;
 }
 .dialog-title,
-.actions,
-.profile-summary {
+.actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -47,15 +46,6 @@ dialog::backdrop {
 .actions a {
   margin-right: auto;
   font-size: 14px;
-}
-.profile-summary {
-  padding-bottom: 20px;
-  font-size: 14px;
-  border-bottom: 1px solid var(--line);
-}
-.profile-summary button {
-  flex: none;
-  padding: 6px;
 }
 button.danger {
   background: #c13a32;

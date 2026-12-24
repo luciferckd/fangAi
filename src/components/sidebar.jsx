@@ -13,7 +13,8 @@ import {
   PanelLeft,
   Plus,
   Search,
-  Settings2,
+  Settings,
+  Sparkles,
   Trash2,
   UserRound,
   X,
@@ -161,10 +162,17 @@ export default function Sidebar({
           )}
         </nav>
         <button
+          className='side-item plan-link'
+          onClick={() => open('billing')}
+        >
+          <Sparkles />
+          Plans &amp; billing
+        </button>
+        <button
           className='side-item'
           onClick={() => open('settings')}
         >
-          <Settings2 />
+          <Settings />
           Settings
         </button>
         <div className='account-row'>

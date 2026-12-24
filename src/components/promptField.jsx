@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { ArrowUp, Dices, Paperclip, Square } from 'lucide-react';
 import { useSnackbar } from '../hooks/useSnackbar';
+import { usePreferences } from '../hooks/usePreferences';
 import prompts from '../data/prompts.json';
 
 export default function PromptField({ chat, input, submit, insert }) {
@@ -8,6 +9,7 @@ export default function PromptField({ chat, input, submit, insert }) {
   const busy = Boolean(pending);
   const file = useRef(null);
   const { showSnackbar } = useSnackbar();
+  const { enterToSend } = usePreferences();
 
   useLayoutEffect(() => {
     const field = input.current;
@@ -68,6 +70,7 @@ export default function PromptField({ chat, input, submit, insert }) {
           onKeyDown={(e) => {
             if (
               e.key === 'Enter' &&
+              (enterToSend || e.ctrlKey || e.metaKey) &&
               !e.shiftKey &&
               !e.nativeEvent.isComposing
             ) {

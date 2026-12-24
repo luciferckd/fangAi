@@ -67,6 +67,25 @@ aside .side-item {
   font-size: 14.5px;
   font-weight: 525;
 }
+.plan-link .lucide-sparkles {
+  color: var(--accent-ink);
+}
+@media (max-height: 550px) {
+  aside {
+    overflow-y: auto;
+  }
+  aside nav {
+    min-height: 100px;
+  }
+  aside button.new-chat {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 430px) {
+  header:has(.export-chat) .picker-toggle span {
+    display: none;
+  }
+}
 kbd {
   margin-left: auto;
   color: var(--muted);
@@ -239,8 +258,7 @@ header {
 .model-options svg {
   margin-top: 2px;
 }
-.model-options small,
-.profile-summary small {
+.model-options small {
   display: block;
   margin-top: 3px;
   font-weight: 400;

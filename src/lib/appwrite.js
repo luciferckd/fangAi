@@ -11,7 +11,10 @@ const client = localStorageMode
   ? null
   : new Client()
       .setProject(project)
-      .setEndpoint('https://cloud.appwrite.io/v1');
+      .setEndpoint(
+        import.meta.env.VITE_APPWRITE_ENDPOINT ||
+          'https://cloud.appwrite.io/v1',
+      );
 
 export const account = client ? new Account(client) : mockAccount;
 export const databases = client ? new Databases(client) : mockDatabases;

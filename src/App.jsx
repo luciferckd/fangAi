@@ -9,6 +9,7 @@ import { Download } from 'lucide-react';
 import { isModelCached } from './lib/localModel';
 import { isModelLoaded } from './api/localAi';
 import { useSnackbar } from './hooks/useSnackbar';
+import { usePreferences } from './hooks/usePreferences';
 import { localStorageMode } from './lib/appwrite';
 import { getApiKey } from './api/googleAi';
 import useChat from './hooks/useChat';
@@ -47,9 +48,12 @@ function Workspace({ collapsed, setCollapsed }) {
   const navigate = useNavigate();
   const input = useRef(null);
   const [drawer, setDrawer] = useState(false);
-  const [dialog, setDialog] = useState('');
+  const outcome = new URLSearchParams(location.search).get('billing');
+  const returned = ['success', 'cancel', 'portal'].includes(outcome);
+  const [dialog, setDialog] = useState(returned ? 'billing' : '');
   const [category, setCategory] = useState('');
   const { showSnackbar } = useSnackbar();
+  const { showShortcuts } = usePreferences();
   const chat = useChat({
     user,
     conversation,
@@ -66,6 +70,7 @@ function Workspace({ collapsed, setCollapsed }) {
   const home = !conversation && !chat.pending;
   const local = provider === 'local';
   const close = () => setDialog('');
+  const showBilling = () => setDialog('billing');
 
   function showLibrary(name = '') {
     if (chat.pending) return;
@@ -90,7 +95,7 @@ function Workspace({ collapsed, setCollapsed }) {
     if (local && !isModelLoaded() && !(await isModelCached()))
       return setDialog('download');
     if (!input.current) return;
-    if (!local && !getApiKey()) return setDialog('settings');
+    if (!local && !getApiKey()) return setDialog('models');
     chat.send(provider);
   }
 
@@ -141,8 +146,9 @@ function Workspace({ collapsed, setCollapsed }) {
         {home && <Landscape />}
         <TopAppBar
           openDrawer={() => setDrawer(true)}
+          exportChat={conversation ? showBilling : null}
           expand={() => setCollapsed(false)}
-          local={local}
+          provider={provider}
           setProvider={setProvider}
           busy={Boolean(chat.pending)}
         />
@@ -168,7 +174,7 @@ function Workspace({ collapsed, setCollapsed }) {
             submit={submit}
             insert={insert}
           />
-          {home && <Suggestions onSelect={showLibrary} />}
+          {home && showShortcuts && <Suggestions onSelect={showLibrary} />}
         </div>
         <footer>FangAI can make mistakes. Check important information.</footer>
       </main>
@@ -180,7 +186,20 @@ function Workspace({ collapsed, setCollapsed }) {
           close={close}
         />
       )}
-      {dialog === 'settings' && <Settings close={close} />}
+      {['settings', 'models', 'billing'].includes(dialog) && (
+        <Settings
+          section={dialog}
+          setSection={setDialog}
+          provider={provider}
+          setProvider={setProvider}
+          busy={Boolean(chat.pending)}
+          billingResult={outcome}
+          close={() => {
+            close();
+            if (returned) navigate(location.pathname, { replace: true });
+          }}
+        />
+      )}
       {dialog === 'download' && (
         <Dialog
           title='Run SmolLM2 on this device'

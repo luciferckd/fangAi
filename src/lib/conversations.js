@@ -19,7 +19,9 @@ export async function listConversations(userId) {
 }
 
 export function loadConversation(id) {
-  return databases.getDocument(database, 'conversation', id);
+  return databases.getDocument(database, 'conversation', id, [
+    Query.select(['*', 'chats.*']),
+  ]);
 }
 
 export function deleteConversation(id) {

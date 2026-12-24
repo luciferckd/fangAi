@@ -6,14 +6,14 @@ import '@fontsource-variable/manrope';
 import './index.css';
 import router from './routers/routes';
 import SnackbarProvider from './contexts/SnackbarContext';
-
-document.documentElement.dataset.theme =
-  localStorage.getItem('fang_theme') || 'light';
+import Preferences from './contexts/Preferences';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <SnackbarProvider>
-      <RouterProvider router={router} />
-    </SnackbarProvider>
+    <Preferences>
+      <SnackbarProvider>
+        <RouterProvider router={router} />
+      </SnackbarProvider>
+    </Preferences>
   </StrictMode>,
 );

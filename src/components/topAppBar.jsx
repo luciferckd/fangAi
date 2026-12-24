@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { usePreferences } from '../hooks/usePreferences';
+import ModelOptions from './ModelOptions';
 import {
-  Check,
   ChevronDown,
   Cloud,
   Cpu,
+  Download,
   Menu,
   Moon,
   PanelLeft,
@@ -12,14 +14,14 @@ import {
 
 export default function TopAppBar({
   openDrawer,
+  exportChat,
   expand,
-  local,
+  provider,
   setProvider,
   busy,
 }) {
-  const [dark, setDark] = useState(
-    document.documentElement.dataset.theme === 'dark',
-  );
+  const { dark, setTheme } = usePreferences();
+  const local = provider === 'local';
   const [open, setOpen] = useState(false);
   const picker = useRef(null);
 
@@ -36,13 +38,6 @@ export default function TopAppBar({
       document.removeEventListener('keydown', dismiss);
     };
   }, [open]);
-
-  function toggleTheme() {
-    const theme = dark ? 'light' : 'dark';
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem('fang_theme', theme);
-    setDark(!dark);
-  }
 
   return (
     <header>
@@ -88,46 +83,33 @@ export default function TopAppBar({
         </button>
         {open && (
           <div className='model-options'>
-            <button
-              onClick={() => {
-                setProvider('local');
+            <ModelOptions
+              provider={provider}
+              busy={busy}
+              onSelect={(next) => {
+                setProvider(next);
                 setOpen(false);
               }}
-            >
-              <Cpu />
-              <span>
-                SmolLM2 360M
-                <small>
-                  Runs in your browser. First download is about 365 MB.
-                </small>
-              </span>
-              {local && <Check />}
-            </button>
-            <button
-              onClick={() => {
-                setProvider('gemini');
-                setOpen(false);
-              }}
-            >
-              <Cloud />
-              <span>
-                Gemini
-                <small>
-                  Uses your API key. Sending a message shares this chat with
-                  Google.
-                </small>
-              </span>
-              {!local && <Check />}
-            </button>
+            />
           </div>
         )}
       </div>
       <span className={'mode' + (local ? '' : ' cloud')}>
         {local ? 'Local mode' : 'Cloud mode'}
       </span>
+      {exportChat && (
+        <button
+          className='icon export-chat'
+          onClick={exportChat}
+          title='Export chat'
+          aria-label='Export chat'
+        >
+          <Download />
+        </button>
+      )}
       <button
         className='icon theme'
-        onClick={toggleTheme}
+        onClick={() => setTheme(dark ? 'light' : 'dark')}
         aria-label={'Switch to ' + (dark ? 'light' : 'dark') + ' mode'}
       >
         {dark ? <Sun /> : <Moon />}

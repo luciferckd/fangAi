@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 
-export default function Dialog({ title, children, close }) {
+export default function Dialog({ title, children, close, className }) {
   const dialog = useRef(null);
   useEffect(() => {
     const element = dialog.current;
@@ -13,6 +13,7 @@ export default function Dialog({ title, children, close }) {
   return (
     <dialog
       ref={dialog}
+      className={className}
       onCancel={close}
       aria-labelledby='dialog-title'
       onClick={(event) => {
